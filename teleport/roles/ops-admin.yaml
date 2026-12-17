@@ -1,0 +1,31 @@
+# Administrateurs système : uniquement les serveurs web (LINUX-SRV01), compte "ops".
+kind: role
+version: v7
+metadata:
+  name: ops-admin
+  description: "Administrateurs système - LINUX-SRV01 (web), compte ops, jamais root"
+spec:
+  options:
+    max_session_ttl: 8h            # le certificat ne dure qu'une journée de travail
+    client_idle_timeout: 15m       # une session inactive est coupée
+    disconnect_expired_cert: true
+    forward_agent: false
+    permit_x11_forwarding: false
+    ssh_port_forwarding:
+      local:
+        enabled: false
+      remote:
+        enabled: false
+    require_session_mfa: true      # code demandé à chaque connexion SSH
+    record_session:
+      ssh: strict                  # pas d'enregistrement = pas de session
+  allow:
+    logins: ["ops"]
+    node_labels:
+      env: "prod"
+      web: "oui"
+    # Peut demander l'accès d'urgence, qui doit ensuite être approuvé
+    request:
+      roles: ["urgence"]
+  deny:
+    logins: ["root"]

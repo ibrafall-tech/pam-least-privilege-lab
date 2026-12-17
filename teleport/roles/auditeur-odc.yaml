@@ -1,0 +1,18 @@
+# Auditeur : peut revoir les sessions enregistrées et le journal d'audit.
+# Il n'a accès à aucun serveur.
+kind: role
+version: v7
+metadata:
+  name: auditeur-odc
+  description: "Contrôle - lecture des enregistrements et du journal, aucun serveur"
+spec:
+  options:
+    max_session_ttl: 8h
+  allow:
+    logins: []
+    rules:
+      - resources: ["session", "event"]
+        verbs: ["list", "read"]
+  deny:
+    node_labels:
+      "*": "*"

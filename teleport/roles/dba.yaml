@@ -1,0 +1,28 @@
+# Administrateurs base de données : uniquement les serveurs PostgreSQL (LINUX-SRV02), compte "dbadmin".
+kind: role
+version: v7
+metadata:
+  name: dba
+  description: "Administrateurs base de données - compte dbadmin, jamais root"
+spec:
+  options:
+    max_session_ttl: 4h
+    client_idle_timeout: 15m
+    disconnect_expired_cert: true
+    forward_agent: false
+    permit_x11_forwarding: false
+    ssh_port_forwarding:
+      local:
+        enabled: false
+      remote:
+        enabled: false
+    require_session_mfa: true
+    record_session:
+      ssh: strict
+  allow:
+    logins: ["dbadmin"]
+    node_labels:
+      env: "prod"
+      db: "oui"
+  deny:
+    logins: ["root"]

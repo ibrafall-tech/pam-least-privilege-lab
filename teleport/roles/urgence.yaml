@@ -1,0 +1,21 @@
+# Accès d'urgence : compte "breakglass" avec tous les droits.
+# Jamais donné en permanence. Il s'obtient par une demande qu'un administrateur
+# Teleport approuve sur PAM-SERVER (tctl), et ne dure qu'une heure au maximum.
+kind: role
+version: v7
+metadata:
+  name: urgence
+  description: "Accès d'urgence temporaire - 1 h maximum, sur approbation"
+spec:
+  options:
+    max_session_ttl: 1h
+    client_idle_timeout: 10m
+    disconnect_expired_cert: true
+    forward_agent: false
+    require_session_mfa: true
+    record_session:
+      ssh: strict
+  allow:
+    logins: ["breakglass"]
+    node_labels:
+      env: "prod"
