@@ -1,0 +1,25 @@
+# ==== Projet 3 PAM : ne JAMAIS envoyer de secrets sur GitHub ====
+# Clés et certificats privés
+*.key
+*.pem
+*.p12
+*.pfx
+ca.key
+odc-ca/
+pour-vault/
+# Sorties de Vault (morceaux de clé, jeton root)
+vault-init*
+*unseal*
+*root-token*
+# Jetons Teleport et fichiers d'identité
+*.token
+identity*
+# Fichiers temporaires
+*.tmp
+~$*
+.DS_Store
+Thumbs.db
+# Captures brutes non anonymisées : ne jamais publier
+captures/_brut/
+# Preuves brutes (contiennent des adresses et noms réels)
+preuve-*.txt
