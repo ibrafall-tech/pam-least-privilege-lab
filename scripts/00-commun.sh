@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------
 # 00 - Préparation commune, à lancer sur CHAQUE machine virtuelle.
+# Prérequis : Ubuntu Server 22.04 installé avec son adresse fixe (réseau g3).
 # Usage : sudo ./00-commun.sh <pam-server|linux-srv01|linux-srv02|vault-server>
 #
 # Ce que fait le script :
@@ -47,7 +48,7 @@ EOF
   chmod 600 /etc/netplan/60-odc-lab.yaml
   netplan apply
 else
-  echo "[2/7] Adresse donnée par Proxmox : rien à changer ($(hostname -I | awk '{print $1}'))"
+  echo "[2/7] Adresse posée à l'installation : rien à changer ($(hostname -I | awk '{print $1}'))"
   ip -br a | grep -q "$MY_IP" || echo "  ATTENTION : l'adresse $MY_IP de config.env n'est pas sur cette machine. Corriger config.env."
 fi
 
@@ -55,12 +56,19 @@ echo "[3/7] Déclaration des machines du labo"
 sed -i '/# ODC-LAB/,/# FIN ODC-LAB/d' /etc/hosts
 cat >> /etc/hosts <<EOF
 # ODC-LAB
-$PAM_SERVER_IP pam-server.$DOMAIN pam-server
+$PAM_SERVER_IP $PAM_PUBLIC_NAME pam-server.$DOMAIN pam-server
 $LINUX_SRV01_IP linux-srv01.$DOMAIN linux-srv01
 $LINUX_SRV02_IP linux-srv02.$DOMAIN linux-srv02
 $VAULT_SERVER_IP vault-server.$DOMAIN vault-server
 # FIN ODC-LAB
 EOF
+# L'installateur Ubuntu écrit « 127.0.1.1 <nom> » : sans le domaine, hostname -f
+# renvoie le nom court. On met le nom complet en premier (correctif du 18/12).
+if grep -q '^127\.0\.1\.1' /etc/hosts; then
+  sed -i "s/^127\.0\.1\.1 .*/127.0.1.1 $(hostname).$DOMAIN $(hostname)/" /etc/hosts
+else
+  echo "127.0.1.1 $(hostname).$DOMAIN $(hostname)" >> /etc/hosts
+fi
 
 echo "[4/7] Mises à jour et outils de base"
 export DEBIAN_FRONTEND=noninteractive

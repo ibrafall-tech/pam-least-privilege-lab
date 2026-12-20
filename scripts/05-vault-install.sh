@@ -47,8 +47,9 @@ cluster_addr = "https://vault-server.$DOMAIN:8201"
 EOF
 chown vault:vault /etc/vault.d/vault.hcl && chmod 640 /etc/vault.d/vault.hcl
 
-echo "[4/5] Pare-feu"
-ufw allow from "$LAB_NET" to any port 8200 proto tcp
+echo "[4/5] Pare-feu : PAM-SERVER, LINUX-SRV01 et postes autorisés (cahier 6.4)"
+ufw allow from "$PAM_SERVER_IP"  to any port 8200 proto tcp
+ufw allow from "$LINUX_SRV01_IP" to any port 8200 proto tcp
 [ "$ADMIN_NET" != "$LAB_NET" ] && ufw allow from "$ADMIN_NET" to any port 8200 proto tcp
 
 echo "[5/5] Démarrage"

@@ -3,6 +3,13 @@
 # 02 - Installation de Teleport (Auth + Proxy) sur PAM-SERVER.
 # Prérequis : 00-commun.sh pam-server  puis  01-ca-lab.sh
 # Usage : sudo ./02-pam-server-teleport.sh
+#
+# Conforme au cahier des charges :
+#   - cluster pam.odc.test, interface web et tsh sur le port 443
+#   - port 3025 (service d'authentification) local à PAM-SERVER
+#   - les agents se rattachent en sortant vers le 443 (tunnel inversé)
+#   - code à usage unique (TOTP) obligatoire pour tous
+#   - toutes les sessions enregistrées
 # ---------------------------------------------------------------------
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -36,7 +43,8 @@ teleport:
 auth_service:
   enabled: true
   cluster_name: $CLUSTER_NAME
-  listen_addr: 0.0.0.0:3025
+  # Le service d'authentification n'écoute que sur la machine elle-même
+  listen_addr: 127.0.0.1:3025
   proxy_listener_mode: multiplex
   # Si la session ne peut pas être enregistrée, elle est refusée.
   session_recording: node-sync
@@ -51,7 +59,7 @@ auth_service:
 proxy_service:
   enabled: true
   web_listen_addr: 0.0.0.0:443
-  public_addr: pam-server.$DOMAIN:443
+  public_addr: $PAM_PUBLIC_NAME:443
   https_keypairs:
     - key_file: /etc/teleport/tls/pam-server.key
       cert_file: /etc/teleport/tls/pam-server.crt
@@ -61,10 +69,9 @@ ssh_service:
   enabled: false
 EOF
 
-echo "[4/5] Pare-feu"
+echo "[4/5] Pare-feu : seul le port 443 est ouvert (3025 reste local)"
 ufw allow from "$LAB_NET" to any port 443 proto tcp
 [ "$ADMIN_NET" != "$LAB_NET" ] && ufw allow from "$ADMIN_NET" to any port 443 proto tcp
-ufw allow from "$LAB_NET" to any port 3025 proto tcp
 
 echo "[5/5] Démarrage"
 systemctl enable --now teleport
@@ -72,24 +79,30 @@ sleep 10
 systemctl --no-pager status teleport | head -5
 
 echo
-echo "Import des rôles"
-# "urgence" d'abord, car ops-admin y fait référence
-for r in urgence ops-admin dba coffre-admin auditeur-odc; do
+echo "Import des rôles du cahier des charges"
+# temp-access d'abord, car demande-temp y fait référence.
+# 'auditor' est un rôle intégré à Teleport : il correspond déjà au cahier
+# (lecture du journal d'audit et des sessions, aucun serveur).
+for r in temp-access pam-admin sysadmin appops dbops demande-temp; do
   tctl create -f "../teleport/roles/$r.yaml" && echo "  rôle importé : $r"
 done
+tctl get role/auditor >/dev/null && echo "  rôle intégré présent : auditor"
 
 cat <<EOF
 
-Terminé. Suite :
- 1) Compte du responsable sécurité (gère les droits, sans accès aux serveurs) :
-      sudo tctl users add cheikh.rssi --roles=editor,auditeur-odc
- 2) Comptes des administrateurs (personnes fictives) :
-      sudo tctl users add fatou.ops    --roles=ops-admin
-      sudo tctl users add modou.dba    --roles=dba
-      sudo tctl users add awa.coffre   --roles=coffre-admin
-      sudo tctl users add aida.audit   --roles=auditeur-odc
+Terminé. Suite (identités nominatives, aucun compte partagé) :
+ 1) Membres du groupe :
+      sudo tctl users add admin.pam --roles=pam-admin
+      sudo tctl users add admin.sys   --roles=sysadmin
+      sudo tctl users add auditrice.sec   --roles=auditor
+ 2) Opérateurs fictifs d'ODC DIGITAL :
+      sudo tctl users add fatou.app --roles=appops
+      sudo tctl users add modou.db  --roles=dbops
+ 3) Comptes de test :
+      sudo tctl users add test.refus --roles=demande-temp   # aucun serveur : prouve les refus
+      sudo tctl users add test.temp  --roles=demande-temp   # démonstration de l'accès temporaire
     Chaque commande affiche un lien valable 1 h : l'ouvrir, choisir un mot de passe
     et scanner le QR code avec l'application de codes.
- 3) Un jeton par serveur à relier : sudo ./02b-jeton-agent.sh
-Interface web : https://pam-server.$DOMAIN
+ 4) Un jeton par serveur à relier : sudo ./02b-jeton-agent.sh
+Interface web : https://$PAM_PUBLIC_NAME
 EOF

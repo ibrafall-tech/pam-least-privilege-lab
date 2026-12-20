@@ -28,6 +28,7 @@ done
 
 echo "-- Droits sudo accordés"
 grep -rhv '^\s*#' /etc/sudoers.d/ 2>/dev/null | grep -v '^\s*$' | sed 's/^/  /'
+grep -rEq 'NOPASSWD:\s*ALL\s*$' /etc/sudoers /etc/sudoers.d/ 2>/dev/null && ko "règle « tout sans mot de passe » présente" || ok "aucune règle « tout sans mot de passe »"
 
 echo "-- Règles de journalisation auditd"
 auditctl -l | sed 's/^/  /'

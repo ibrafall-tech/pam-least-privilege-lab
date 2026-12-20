@@ -14,10 +14,11 @@ cat <<EOF
 Jeton  : $TOKEN
 CA pin : $PIN
 
-À lancer sur le serveur à relier (un nouveau jeton pour chaque serveur) :
-  LINUX-SRV01  : sudo ./03-agent-teleport.sh linux-srv01  $TOKEN $PIN "env=prod,web=oui"
-  LINUX-SRV02  : sudo ./03-agent-teleport.sh linux-srv02  <jeton> $PIN "env=prod,db=oui"
-  VAULT-SERVER : sudo ./03-agent-teleport.sh vault-server <jeton> $PIN "env=prod,coffre=oui"
+À lancer sur le serveur à relier (un nouveau jeton pour chaque serveur).
+Étiquettes du cahier des charges (section 7.2) :
+  LINUX-SRV01  : sudo ./03-agent-teleport.sh linux-srv01  $TOKEN $PIN "env=lab,tier=app,service=web,criticality=medium"
+  LINUX-SRV02  : sudo ./03-agent-teleport.sh linux-srv02  <jeton> $PIN "env=lab,tier=data,service=database,criticality=high"
+  VAULT-SERVER : sudo ./03-agent-teleport.sh vault-server <jeton> $PIN "env=lab,tier=secrets,criticality=high"
 
 Ne pas coller ce jeton dans WhatsApp ni dans un document.
 EOF

@@ -4,7 +4,8 @@
 #      Sur LINUX-SRV01, LINUX-SRV02 et VAULT-SERVER.
 # Prérequis : 00-commun.sh ; ca.crt copié dans ce dossier.
 # Usage : sudo ./03-agent-teleport.sh <nom> <jeton> <ca_pin> "<étiquettes>"
-#   ex  : sudo ./03-agent-teleport.sh linux-srv02 1a2b3c... sha256:9f8e... "env=prod,db=oui"
+#   ex  : sudo ./03-agent-teleport.sh linux-srv02 1a2b3c... sha256:9f8e... \
+#           "env=lab,tier=data,service=database,criticality=high"
 # Les étiquettes décident qui peut voir ce serveur (voir teleport/roles).
 # ---------------------------------------------------------------------
 set -euo pipefail
@@ -26,13 +27,14 @@ echo "[3/4] Configuration de l'agent"
 teleport node configure \
   --output=file:///etc/teleport.yaml \
   --token="$TOKEN" \
-  --proxy="pam-server.$DOMAIN:443" \
+  --proxy="$PAM_PUBLIC_NAME:443" \
   --ca-pin="$PIN" \
   --node-name="$NOM" \
   --labels="$LABELS"
 
-echo "[4/4] Pare-feu : seul PAM-SERVER peut joindre l'agent (port 3022)"
-ufw allow from "$PAM_SERVER_IP" to any port 3022 proto tcp
+echo "[4/4] Pare-feu : rien à ouvrir"
+# L'agent appelle lui-même PAM-SERVER sur le 443 (tunnel inversé) :
+# aucun port entrant n'est nécessaire pour Teleport sur ce serveur.
 
 systemctl enable --now teleport
 sleep 5

@@ -23,26 +23,27 @@ if [ ! -f ca.key ]; then
   openssl genrsa -out ca.key 4096
   chmod 600 ca.key
   openssl req -x509 -new -key ca.key -sha256 -days 365 \
-    -subj "/C=SN/O=ODC DIGITAL LAB/CN=ODC LAB Root CA" -out ca.crt
+    -subj "/C=SN/O=ODC DIGITAL/CN=ODC DIGITAL Lab Root CA" -out ca.crt
 fi
 
 creer_certificat() {
-  local nom="$1" ip="$2"
+  local nom="$1" ip="$2" EXTRA_SAN="${3:-}"
   echo "Certificat pour $nom.$DOMAIN ($ip)"
   openssl genrsa -out "$nom.key" 2048
   chmod 600 "$nom.key"
-  openssl req -new -key "$nom.key" -subj "/O=ODC DIGITAL LAB/CN=$nom.$DOMAIN" -out "$nom.csr"
+  openssl req -new -key "$nom.key" -subj "/O=ODC DIGITAL/CN=$nom.$DOMAIN" -out "$nom.csr"
   cat > "$nom.ext" <<EOF
 basicConstraints=CA:FALSE
 keyUsage=digitalSignature,keyEncipherment
 extendedKeyUsage=serverAuth
-subjectAltName=DNS:$nom.$DOMAIN,DNS:$nom,DNS:*.$nom.$DOMAIN,IP:$ip,IP:127.0.0.1
+subjectAltName=DNS:$nom.$DOMAIN,DNS:$nom,${EXTRA_SAN}IP:$ip,IP:127.0.0.1
 EOF
   openssl x509 -req -in "$nom.csr" -CA ca.crt -CAkey ca.key -CAcreateserial \
     -days 180 -sha256 -extfile "$nom.ext" -out "$nom.crt"
 }
 
-creer_certificat pam-server   "$PAM_SERVER_IP"
+# PAM-SERVER répond aussi au nom du cluster (pam.odc.test) et à ses sous-domaines
+creer_certificat pam-server   "$PAM_SERVER_IP" "DNS:$PAM_PUBLIC_NAME,DNS:*.$PAM_PUBLIC_NAME,"
 creer_certificat vault-server "$VAULT_SERVER_IP"
 
 # PAM-SERVER fait confiance à notre autorité

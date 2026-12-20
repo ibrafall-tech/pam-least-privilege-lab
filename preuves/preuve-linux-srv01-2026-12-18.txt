@@ -1,0 +1,67 @@
+=== linux-srv01.odc.test - 2026-12-18 13:26:13 ===
+-- Services
+  [OK]    teleport tourne
+  [OK]    auditd tourne
+  [OK]    chrony tourne
+  [OK]    ssh tourne
+  [OK]    nginx tourne
+-- Réglages SSH réellement appliqués
+  maxauthtries 3
+  permitrootlogin no
+  passwordauthentication no
+  x11forwarding no
+  allowtcpforwarding no
+  trustedusercakeys /etc/ssh/vault-user-ca.pem
+  allowgroups ssh-breakglass
+  [OK]    root interdit en SSH
+  [OK]    mots de passe SSH refusés
+-- Comptes avec les droits root (UID 0) : seul root doit apparaître
+  root
+-- État des mots de passe des comptes (L = verrouillé, P = actif)
+  installateur : P
+  breakglass : P
+  sysadm : L
+  appops : L
+-- Droits sudo accordés
+  Defaults use_pty
+  Defaults logfile=/var/log/sudo.log
+  Defaults log_input, log_output
+  Defaults iolog_dir=/var/log/sudo-io/%{user}
+  Cmnd_Alias SYSADM_CMDS = /usr/bin/apt-get update, \
+                           /usr/bin/apt-get -y upgrade, \
+                           /usr/bin/systemctl --no-pager status nginx, \
+                           /usr/bin/systemctl restart nginx, \
+                           /usr/bin/systemctl --no-pager status teleport, \
+                           /usr/bin/journalctl --no-pager -n 200, \
+                           /usr/sbin/ufw status, \
+                           /usr/bin/df -h, \
+                           /usr/bin/free -h, \
+                           /usr/sbin/reboot
+  sysadm ALL=(root) NOPASSWD: SYSADM_CMDS
+  appops ALL=(root) NOPASSWD: /usr/bin/systemctl --no-pager status nginx, \
+                           /usr/bin/systemctl restart nginx, \
+                           /usr/bin/systemctl reload nginx, \
+                           /usr/bin/journalctl --no-pager -u nginx -n 200
+  breakglass ALL=(ALL:ALL) ALL
+  [OK]    aucune règle « tout sans mot de passe »
+-- Règles de journalisation auditd
+  -w /etc/sudoers -p wa -k priv_sudoers
+  -w /etc/sudoers.d -p wa -k priv_sudoers
+  -w /etc/passwd -p wa -k identite
+  -w /etc/shadow -p wa -k identite
+  -w /etc/group -p wa -k identite
+  -w /etc/ssh/sshd_config -p wa -k ssh_config
+  -w /etc/ssh/sshd_config.d -p wa -k ssh_config
+  -a always,exit -F arch=b64 -S execve -F euid=0 -F auid>=1000 -F auid!=-1 -F key=cmd_root
+-- Pare-feu
+  Status: active
+  To                         Action      From
+  --                         ------      ----
+  80/tcp                     ALLOW       10.10.3.0/24
+  22/tcp                     ALLOW       10.10.3.10
+-- Ports ouverts
+  127.0.0.53%lo:53 users:(("systemd-resolve",pid=835,fd=14))
+  0.0.0.0:80 users:(("nginx",pid=3462,fd=6),("nginx",pid=3459,fd=6))
+  0.0.0.0:22 users:(("sshd",pid=912,fd=3))
+  [::]:80 users:(("nginx",pid=3462,fd=7),("nginx",pid=3459,fd=7))
+  [::]:22 users:(("sshd",pid=912,fd=4))

@@ -22,9 +22,8 @@ cat >> "$CONF/pg_hba.conf" <<EOF
 # ODC-LAB
 # Vault : gestion des comptes temporaires
 host  odc_rh  vaultadmin  $VAULT_SERVER_IP/32  scram-sha-256
-# Comptes temporaires créés par Vault (depuis le serveur lui-même ou l'appli web)
+# Comptes temporaires créés par Vault (utilisés depuis le serveur lui-même)
 host  odc_rh  all         127.0.0.1/32         scram-sha-256
-host  odc_rh  all         $LINUX_SRV01_IP/32   scram-sha-256
 # FIN ODC-LAB
 EOF
 systemctl restart postgresql
@@ -54,8 +53,7 @@ ALTER TABLE employes OWNER TO vaultadmin;
 ALTER SCHEMA public OWNER TO vaultadmin;
 EOF
 
-echo "[4/4] Pare-feu : seuls VAULT-SERVER et LINUX-SRV01 joignent la base"
+echo "[4/4] Pare-feu : seul VAULT-SERVER joint la base (cahier 6.4)"
 ufw allow from "$VAULT_SERVER_IP" to any port 5432 proto tcp
-ufw allow from "$LINUX_SRV01_IP"  to any port 5432 proto tcp
 
 echo "Terminé (PostgreSQL $PGV). Lancer maintenant 06-vault-config.sh sur VAULT-SERVER."

@@ -1,0 +1,19 @@
+# demande-temp : rôle de départ des deux comptes de test (cahier 7.2).
+# Ne donne accès à AUCUN serveur. Permet seulement de demander temp-access.
+# Dans l'édition Community, la demande est approuvée par pam-admin avec :
+#   tctl request approve <id> --reason "..."
+kind: role
+version: v7
+metadata:
+  name: demande-temp
+  description: "Compte de test - aucun serveur - peut demander temp-access"
+spec:
+  options:
+    max_session_ttl: 1h
+  allow:
+    logins: []
+    request:
+      roles: ["temp-access"]
+      max_duration: 1h
+  # Pas de règle « deny » sur les serveurs : elle bloquerait aussi temp-access
+  # une fois la demande approuvée (un refus l'emporte toujours).

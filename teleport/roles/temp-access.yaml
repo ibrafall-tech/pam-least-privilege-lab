@@ -1,0 +1,25 @@
+# temp-access : accès temporaire (cahier 7.2 et section 10).
+# Accordé seulement après une demande approuvée, et limité à 1 heure.
+# Droits limités : compte appops sur le serveur applicatif uniquement.
+kind: role
+version: v7
+metadata:
+  name: temp-access
+  description: "Accès temporaire - 1 heure maximum - SRV01, compte appops"
+spec:
+  options:
+    max_session_ttl: 1h            # l'accès disparaît tout seul à l'échéance
+    client_idle_timeout: 10m
+    disconnect_expired_cert: true  # la session ouverte est coupée à l'échéance
+    forward_agent: false
+    permit_x11_forwarding: false
+    require_session_mfa: false     # 18/12 : Teleport 19 n accepte plus le TOTP pour le MFA par session (WebAuthn/SSO seulement). Le TOTP reste exigé à chaque tsh login.
+    record_session:
+      ssh: strict
+  allow:
+    logins: ["appops"]
+    node_labels:
+      env: "lab"
+      tier: "app"
+  deny:
+    logins: ["root"]

@@ -1,0 +1,24 @@
+# pam-admin : administrateur de la plateforme PAM (cahier 7.2).
+# Gère Teleport, les rôles, les comptes et l'audit. Aucun accès aux serveurs.
+kind: role
+version: v7
+metadata:
+  name: pam-admin
+  description: "Administrateur de la plateforme PAM - aucun serveur"
+spec:
+  options:
+    max_session_ttl: 8h
+    require_session_mfa: false     # 18/12 : Teleport 19 n accepte plus le TOTP pour le MFA par session (WebAuthn/SSO seulement). Le TOTP reste exigé à chaque tsh login.
+  allow:
+    logins: []
+    rules:
+      - resources: ["role", "user", "token", "lock", "access_request",
+                    "cluster_auth_preference", "session_recording_config",
+                    "cluster_networking_config", "auth_connector"]
+        verbs: ["list", "create", "read", "update", "delete"]
+      - resources: ["session", "event"]
+        verbs: ["list", "read"]
+  deny:
+    logins: ["root"]
+    node_labels:
+      "*": "*"

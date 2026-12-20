@@ -1,0 +1,67 @@
+=== linux-srv02.odc.test - 2026-12-18 13:26:17 ===
+-- Services
+  [OK]    teleport tourne
+  [OK]    auditd tourne
+  [OK]    chrony tourne
+  [OK]    ssh tourne
+  [OK]    postgresql tourne
+-- Réglages SSH réellement appliqués
+  maxauthtries 3
+  permitrootlogin no
+  passwordauthentication no
+  x11forwarding no
+  allowtcpforwarding no
+  trustedusercakeys /etc/ssh/vault-user-ca.pem
+  allowgroups ssh-breakglass
+  [OK]    root interdit en SSH
+  [OK]    mots de passe SSH refusés
+-- Comptes avec les droits root (UID 0) : seul root doit apparaître
+  root
+-- État des mots de passe des comptes (L = verrouillé, P = actif)
+  installateur : P
+  breakglass : P
+  sysadm : L
+  dbops : L
+-- Droits sudo accordés
+  Defaults use_pty
+  Defaults logfile=/var/log/sudo.log
+  Defaults log_input, log_output
+  Defaults iolog_dir=/var/log/sudo-io/%{user}
+  Cmnd_Alias SYSADM_CMDS = /usr/bin/apt-get update, \
+                           /usr/bin/apt-get -y upgrade, \
+                           /usr/bin/systemctl --no-pager status postgresql, \
+                           /usr/bin/systemctl restart postgresql, \
+                           /usr/bin/systemctl --no-pager status teleport, \
+                           /usr/bin/journalctl --no-pager -n 200, \
+                           /usr/sbin/ufw status, \
+                           /usr/bin/df -h, \
+                           /usr/bin/free -h, \
+                           /usr/sbin/reboot
+  sysadm ALL=(root) NOPASSWD: SYSADM_CMDS
+  dbops ALL=(root) NOPASSWD: /usr/bin/systemctl --no-pager status postgresql, \
+                           /usr/bin/systemctl restart postgresql, \
+                           /usr/bin/systemctl reload postgresql, \
+                           /usr/bin/journalctl --no-pager -u postgresql -n 200
+  breakglass ALL=(ALL:ALL) ALL
+  [OK]    aucune règle « tout sans mot de passe »
+-- Règles de journalisation auditd
+  -w /etc/sudoers -p wa -k priv_sudoers
+  -w /etc/sudoers.d -p wa -k priv_sudoers
+  -w /etc/passwd -p wa -k identite
+  -w /etc/shadow -p wa -k identite
+  -w /etc/group -p wa -k identite
+  -w /etc/ssh/sshd_config -p wa -k ssh_config
+  -w /etc/ssh/sshd_config.d -p wa -k ssh_config
+  -a always,exit -F arch=b64 -S execve -F euid=0 -F auid>=1000 -F auid!=-1 -F key=cmd_root
+-- Pare-feu
+  Status: active
+  To                         Action      From
+  --                         ------      ----
+  5432/tcp                   ALLOW       10.10.3.40
+  22/tcp                     ALLOW       10.10.3.10
+-- Ports ouverts
+  0.0.0.0:22 users:(("sshd",pid=916,fd=3))
+  10.10.3.30:5432 users:(("postgres",pid=3418,fd=6))
+  127.0.0.1:5432 users:(("postgres",pid=3418,fd=5))
+  127.0.0.53%lo:53 users:(("systemd-resolve",pid=844,fd=14))
+  [::]:22 users:(("sshd",pid=916,fd=4))
