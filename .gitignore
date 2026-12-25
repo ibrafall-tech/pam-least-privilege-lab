@@ -18,8 +18,8 @@ preuves/*-brut*
 *.tar
 
 # Documents de travail internes
-_espace-travail-claude/
-_transfert-claude/
+_espace-travail*/
+_transfert*/
 *.docx
 *.xlsx
 *.pptx

@@ -104,11 +104,11 @@ Les **agents** Teleport appellent PAM-SERVER (tunnel inversé) : les serveurs **
 | Moindre privilège | T06-T12 | un seul serveur visible, `cat /etc/shadow` refusé, évasion `less` bloquée |
 | Traçabilité | T13-T17 | session enregistrée puis rejouée, journal d'audit, sudo.log, auditd |
 | Coffre-fort | T18-T24 | scellé 2/3, compte PostgreSQL de 30 min, rotation, journal HMAC |
-| Accès temporaires et incidents | T25-T30 | accès 1 h approuvé puis fermé seul, verrou en 1 s, secours 30 min |
+| Accès temporaires et incidents | T25-T30 | accès 1 h approuvé puis fermé seul, session coupée par un verrou, secours 30 min |
 
 ### Quelques preuves
 
-**T28 : un compte compromis est coupé en 1 seconde**
+**T28 : la session d'un compte compromis est coupée par un verrou**
 
 ![T28](captures/04-tests/20261218-1434_pam-server_T28-verrou-fatou.app-session-coupee.jpg)
 
